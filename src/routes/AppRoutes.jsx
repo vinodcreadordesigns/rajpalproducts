@@ -38,7 +38,7 @@ const AppRoutes = () => (
       <Route path="/categories/dhoop-sticks" element={<DhoopSticksPage />} />
       <Route path="/categories/natural-incense" element={<NaturalInsencePage />} />
       <Route path="/categories/perfumed-incense" element={<PerfumedIncensePage />} />
-      <Route path="/categories/Dhup-cups" element={<DhupCupspage />} />
+      <Route path="/categories/dhup-cups" element={<DhupCupspage />} />
       <Route path="/categories/pooja-deep" element={<PoojaDeepPage />} />
       <Route path="/categories/khadi-soaps" element={<KhadiSoapsPage />} />
       <Route path="/categories/long-sticks" element={<LongSticksPage />} />

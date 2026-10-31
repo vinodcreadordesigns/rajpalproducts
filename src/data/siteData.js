@@ -124,6 +124,10 @@ import imgtathastu          from "../assets/images/dhoop-sticks/tathastuu.jpg";
 import imgtathastuHover          from "../assets/images/dhoop-sticks/tathastuu-hover.jpg";
 import imgSpanishLev          from "../assets/images/dhoop-sticks/spanishlev.jpg";
 import imgSpanishLevHover          from "../assets/images/dhoop-sticks/spanishdev-hover.jpg";
+import imgpureGuggal          from "../assets/images/dhoop-sticks/puregug.jpg";
+import imgpureGuggalHover          from "../assets/images/dhoop-sticks/puregug-hover.jpg";
+import imgpremiunloban          from "../assets/images/dhoop-sticks/premiumloban.jpg";
+import imgpremiunlobanHover          from "../assets/images/dhoop-sticks/premiumloban.jpg";
 
 
 //nature banquet dhopp sticks
@@ -1028,6 +1032,8 @@ export const productCatalog = {
                   makeProduct("Premium tathastu",     "50g ", "₹135", "",imgtathastu,    imgtathastuHover),
                     makeProduct("Premium spanish levender",     "50g", "₹135", "",imgSpanishLev,    imgSpanishLevHover),
                     makeProduct("Premium Mysore Chandan",     "50g", "₹135", "",imgmysorechandan,    imgmysorechandanHover),
+                    makeProduct("Premium Pure guggal",     "50g", "₹135", "",imgpureGuggal,    imgpureGuggalHover),
+                    makeProduct("Premium Loban",     "50g", "₹135", "",imgpremiunloban,    imgpremiunlobanHover),
         ],
       },
     ],
@@ -1052,7 +1058,7 @@ export const productCatalog = {
       {
         title: "Perfumed-incense Sticks",
    products: [
-  makeProduct("3 Fragrance", "100g / 250g", "₹80 / ₹190", "", img3Fragrance, img3FragranceHover),
+  makeProduct("3 Fragrance", "250g", "₹190", "", img3Fragrance, img3FragranceHover),
   makeProduct("Angle", "100g / 250g", "₹100 / ₹225", "", imgAngle, imgAngleHover),         // Angel = ₹100/₹225 (item 21)
   makeProduct("Aroma", "100g / 250g", "₹120 / ₹300", "", imgAromaa, imgAromaaHover),         // not in image 2 MRP list explicitly, kept from 
   makeProduct("Attar Fantasia", "100g / 250g", "₹80 / ₹190", "", imgAttar, imgAttarHover),  // item 13
@@ -1112,8 +1118,8 @@ export const productCatalog = {
         products: [
           makeProduct("Blue diamond",   "100g / 250g", "₹110 / ₹250", "", imgDiamond,     imgDiamondHover),
           makeProduct("copper magic",       "100g / 250g", "₹110 / ₹250", "", imgMagic,      imgMagicHover),
-          makeProduct("divine 3 in 1",       "100g / 250g", "₹110 / ₹250", "", imgDivine3,    imgDivine3Hover),
-          makeProduct("festival 3 in 1",      "100g / 250g", "₹110 / ₹250", "", imgFestival,    imgFestivalHover),
+          makeProduct("divine 3 in 1",       "250g", "₹250", "", imgDivine3,    imgDivine3Hover),
+          makeProduct("festival 3 in 1",      "250g", "₹250", "", imgFestival,    imgFestivalHover),
           makeProduct("golden petal",      "100g / 250g", "₹110 / ₹250", "", imgGolden,   imgGoldenHover),
           makeProduct("green musk",  "100g / 250g", "₹110 / ₹250", "", imgGreenmusk, imgGreenmuskHover),
           makeProduct("pink pearl",     "100g / 250g", "₹110 / ₹250", "", imgPearl,    imgPearlHover),

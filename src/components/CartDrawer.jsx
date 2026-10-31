@@ -4,7 +4,7 @@ import {
   User, Phone, Mail, Home, Milestone, Landmark, MapPin, Building2, Map, Hash,
   Pencil, Twitter, Facebook, ChevronLeft, ChevronRight,
   Check, CheckCircle2, FileDown, CreditCard, Ticket, Lock, Leaf, Heart,
-  PartyPopper, Tag, ArrowRight, Loader2,
+  PartyPopper, Tag, ArrowRight, Loader2, Globe,
 } from "lucide-react";
 
 import { motion, AnimatePresence } from "framer-motion";
@@ -17,7 +17,7 @@ const whatsappNumber = "919930670044";
 const instagramUrl = "https://www.instagram.com/rajpalincense81";
 const twitterUrl = "https://twitter.com/rajpalproducts";
 const facebookUrl = "https://facebook.com/rajpalproducts";
-const emailAddress = "mailto:info@rajpalproducts.com";
+const emailAddress = "mailto:info@rajpalproduct.in";
 
 const MAROON = "#6E0F1D";
 const GREEN = "#388E3C";
@@ -46,8 +46,25 @@ const STEPS = [
   { n: 3, label: "Payment & Order" },
 ];
 const STORE_KEY = "rajpal_checkout_v1";
+
+const COUNTRIES = [
+  "India", "United States", "United Kingdom", "United Arab Emirates", "Canada",
+  "Australia", "Singapore", "Saudi Arabia", "Qatar", "Kuwait", "Oman", "Bahrain",
+  "Germany", "France", "Nepal", "Sri Lanka", "Bangladesh", "Malaysia",
+  "New Zealand", "South Africa", "Other",
+];
+
+/** Delivery days — client ke hisaab se yahin se badal sakte ho */
+const DELIVERY = {
+  mumbai:        { min: 1, max: 1, zone: "Mumbai · Next-day delivery" },
+  maharashtra:   { min: 1, max: 2, zone: "Maharashtra delivery" }, // client ne bataya nahi — jo chahiye wo kar do
+  otherState:    { min: 2, max: 3, zone: "Delivery across India" },
+  international: { min: 5, max: 6, zone: "International delivery" },
+};
+
 const EMPTY_FORM = {
   name: "", mobile: "", email: "",
+  country: "India",
   houseNo: "", street: "", landmark: "",
   area: "", city: "", state: "", pincode: "",
 };
@@ -61,17 +78,21 @@ const pdfINR = (value) =>
 
 const makeOrderId = () => `RP${Date.now().toString().slice(-8)}`;
 
-const validate = (f) => ({
-  name: !f.name.trim(),
-  mobile: !/^[6-9]\d{9}$/.test(f.mobile),
-  email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email),
-  houseNo: !f.houseNo.trim(),
-  street: !f.street.trim(),
-  area: !f.area.trim(),
-  city: !f.city.trim(),
-  state: !f.state.trim(),
-  pincode: !/^\d{6}$/.test(f.pincode),
-});
+const validate = (f) => {
+  const india = (f.country || "India") === "India";
+  return {
+    name: !f.name.trim(),
+    mobile: india ? !/^[6-9]\d{9}$/.test(f.mobile) : !/^\d{6,15}$/.test(f.mobile),
+    email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email),
+    country: !f.country,
+    houseNo: !f.houseNo.trim(),
+    street: !f.street.trim(),
+    area: !f.area.trim(),
+    city: !f.city.trim(),
+    state: !f.state.trim(),
+    pincode: india ? !/^\d{6}$/.test(f.pincode) : !/^[A-Za-z0-9 -]{3,10}$/.test(f.pincode),
+  };
+};
 
 const loadSaved = () => {
   try {
@@ -82,20 +103,28 @@ const loadSaved = () => {
   }
 };
 
-const deliveryEstimate = () => {
-  const fmt = (d) => d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
-  const a = new Date(); a.setDate(a.getDate() + 3);
-  const b = new Date(); b.setDate(b.getDate() + 6);
-  return `${fmt(a)} – ${fmt(b)}`;
-};
+/** Address ke hisaab se delivery estimate */
+const getDelivery = (f) => {
+  const country = f.country || "India";
+  const state = (f.state || "").trim().toLowerCase();
+  const city = (f.city || "").trim().toLowerCase();
 
-const deliveryShort = () => {
-  const a = new Date(); a.setDate(a.getDate() + 3);
-  const b = new Date(); b.setDate(b.getDate() + 6);
-  const mon = (x) => x.toLocaleDateString("en-IN", { month: "short" });
-  return mon(a) === mon(b)
-    ? `${a.getDate()}–${b.getDate()} ${mon(a)}`
-    : `${a.getDate()} ${mon(a)} – ${b.getDate()} ${mon(b)}`;
+  let rule;
+  if (country !== "India") rule = DELIVERY.international;
+  else if (state === "maharashtra" && city.includes("mumbai")) rule = DELIVERY.mumbai;
+  else if (state === "maharashtra") rule = DELIVERY.maharashtra;
+  else rule = DELIVERY.otherState;
+
+  const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
+  const fmt = (d) => d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+  const same = rule.min === rule.max;
+
+  return {
+    zone: rule.zone,
+    days: same ? `${rule.min} day` : `${rule.min}–${rule.max} days`,
+    label: same ? fmt(addDays(rule.min)) : `${fmt(addDays(rule.min))} – ${fmt(addDays(rule.max))}`,
+    short: same ? "Tomorrow" : `${rule.min}–${rule.max} days`,
+  };
 };
 
 /* ───────────────────────── SMALL PIECES ───────────────────────── */
@@ -128,6 +157,24 @@ const FormField = ({ icon: Icon, error, className = "", ...props }) => (
             : "border border-gray-300 bg-white focus:border-[#6E0F1D] focus:ring-2 focus:ring-[#6E0F1D]/15"
           }`}
       />
+    </div>
+  </div>
+);
+
+const FormSelect = ({ icon: Icon, className = "", children, ...props }) => (
+  <div className={className}>
+    <div className="relative">
+      {Icon && (
+        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
+          <Icon size={13} style={{ color: "#9CA3AF" }} />
+        </span>
+      )}
+      <select
+        {...props}
+        className="w-full appearance-none rounded-lg border border-gray-300 bg-white py-2.5 pl-9 pr-3.5 text-sm text-gray-800 outline-none transition focus:border-[#6E0F1D] focus:ring-2 focus:ring-[#6E0F1D]/15"
+      >
+        {children}
+      </select>
     </div>
   </div>
 );
@@ -425,94 +472,122 @@ const AddMoreProducts = ({ suggestions = [], cartKeys, onAdd, subtotal = 0 }) =>
 
 /* ───────────────────── ADDRESS MODAL ───────────────────── */
 const AddressModal = ({
-  open, onClose, form, errors, attempted, updateField, onSave, pinLoading,
-  note, setNote, isValid,
-}) => (
-  <AnimatePresence>
-    {open && (
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-        className="fixed inset-0 z-[80] flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-4"
-      >
+  open, onClose, form, errors, updateField, updateCountry, onSave, pinLoading,
+  note, setNote,
+}) => {
+  const india = form.country === "India";
+  const hasError = Object.values(errors).some(Boolean);
+
+  return (
+    <AnimatePresence>
+      {open && (
         <motion.div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Delivery details"
-          initial={{ y: 40, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 40, opacity: 0 }}
-          transition={{ duration: 0.22 }}
-          className="flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+          className="fixed inset-0 z-[80] flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-4"
         >
-          <div className="flex items-center justify-between border-b border-gray-100 px-5 py-3.5">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full" style={{ background: "#FDECEA" }}>
-                <MapPin size={17} style={{ color: MAROON }} />
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Delivery details"
+            initial={{ y: 40, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 40, opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            className="flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-gray-100 px-5 py-3.5">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full" style={{ background: "#FDECEA" }}>
+                  <MapPin size={17} style={{ color: MAROON }} />
+                </div>
+                <div>
+                  <h3 className="text-[15px] font-bold text-gray-900">Delivery details</h3>
+                  <p className="text-[11px] text-gray-500">Saved on this device for your next order</p>
+                </div>
               </div>
-              <div>
-                <h3 className="text-[15px] font-bold text-gray-900">Delivery details</h3>
-                <p className="text-[11px] text-gray-500">Saved on this device for your next order</p>
-              </div>
-            </div>
-            <button onClick={onClose} aria-label="Close" className="rounded-full p-2 text-gray-500 transition hover:bg-gray-100">
-              <X size={18} />
-            </button>
-          </div>
-
-          <div className="flex-1 overflow-y-auto px-5 py-4">
-            <div className="grid grid-cols-6 gap-3">
-              <FormField className="col-span-6 sm:col-span-3" icon={User} placeholder="Full Name *" value={form.name} onChange={updateField("name")} error={attempted && errors.name} />
-              <FormField className="col-span-6 sm:col-span-3" icon={Phone} type="tel" inputMode="numeric" placeholder="Mobile Number *" value={form.mobile} onChange={updateField("mobile")} error={attempted && errors.mobile} />
-              <FormField className="col-span-6 sm:col-span-3" icon={Mail} type="email" placeholder="Email Address *" value={form.email} onChange={updateField("email")} error={attempted && errors.email} />
-              <FormField className="col-span-6 sm:col-span-3" icon={Hash} inputMode="numeric" placeholder="Pincode * (city & state auto-fill)" value={form.pincode} onChange={updateField("pincode")} error={attempted && errors.pincode} />
-              <FormField className="col-span-6 sm:col-span-3" icon={Building2} placeholder="City *" value={form.city} onChange={updateField("city")} error={attempted && errors.city} />
-              <FormField className="col-span-6 sm:col-span-3" icon={Map} placeholder="State *" value={form.state} onChange={updateField("state")} error={attempted && errors.state} />
-              <FormField className="col-span-6 sm:col-span-3" icon={Home} placeholder="House No. / Colony *" value={form.houseNo} onChange={updateField("houseNo")} error={attempted && errors.houseNo} />
-              <FormField className="col-span-6 sm:col-span-3" icon={Milestone} placeholder="Street *" value={form.street} onChange={updateField("street")} error={attempted && errors.street} />
-              <FormField className="col-span-6 sm:col-span-3" icon={MapPin} placeholder="Area / Locality *" value={form.area} onChange={updateField("area")} error={attempted && errors.area} />
-              <FormField className="col-span-6 sm:col-span-3" icon={Landmark} placeholder="Landmark (optional)" value={form.landmark} onChange={updateField("landmark")} />
+              <button onClick={onClose} aria-label="Close" className="rounded-full p-2 text-gray-500 transition hover:bg-gray-100">
+                <X size={18} />
+              </button>
             </div>
 
-            {pinLoading && (
-              <p className="mt-2 flex items-center gap-1.5 text-[11px] text-gray-500">
-                <Loader2 size={12} className="animate-spin" /> Fetching city & state…
-              </p>
-            )}
+            <div className="flex-1 overflow-y-auto px-5 py-4">
+              <div className="grid grid-cols-6 gap-3">
+                <FormField className="col-span-6 sm:col-span-3" icon={User} placeholder="Full Name *" value={form.name} onChange={updateField("name")} error={errors.name} />
+                <FormField
+                  className="col-span-6 sm:col-span-3"
+                  icon={Phone}
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
+                  placeholder={india ? "Mobile Number * (10 digits)" : "Phone Number * (with country code)"}
+                  value={form.mobile}
+                  onChange={updateField("mobile")}
+                  error={errors.mobile}
+                />
+                <FormField className="col-span-6 sm:col-span-3" icon={Mail} type="email" placeholder="Email Address *" value={form.email} onChange={updateField("email")} error={errors.email} />
+                <FormSelect className="col-span-6 sm:col-span-3" icon={Globe} aria-label="Country" value={form.country} onChange={updateCountry}>
+                  {COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </FormSelect>
+                <FormField
+                  className="col-span-6 sm:col-span-3"
+                  icon={Hash}
+                  inputMode={india ? "numeric" : "text"}
+                  placeholder={india ? "Pincode * (city & state auto-fill)" : "Postal / ZIP Code *"}
+                  value={form.pincode}
+                  onChange={updateField("pincode")}
+                  error={errors.pincode}
+                />
+                <FormField className="col-span-6 sm:col-span-3" icon={Building2} placeholder="City *" value={form.city} onChange={updateField("city")} error={errors.city} />
+                <FormField className="col-span-6 sm:col-span-3" icon={Map} placeholder={india ? "State *" : "State / Province *"} value={form.state} onChange={updateField("state")} error={errors.state} />
+                <FormField className="col-span-6 sm:col-span-3" icon={Home} placeholder="House No. / Colony *" value={form.houseNo} onChange={updateField("houseNo")} error={errors.houseNo} />
+                <FormField className="col-span-6 sm:col-span-3" icon={Milestone} placeholder="Street *" value={form.street} onChange={updateField("street")} error={errors.street} />
+                <FormField className="col-span-6 sm:col-span-3" icon={MapPin} placeholder="Area / Locality *" value={form.area} onChange={updateField("area")} error={errors.area} />
+                <FormField className="col-span-6 sm:col-span-3" icon={Landmark} placeholder="Landmark (optional)" value={form.landmark} onChange={updateField("landmark")} />
+              </div>
 
-            <textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value.slice(0, 200))}
-              rows={2}
-              placeholder="Order note (optional) — e.g. call before delivery"
-              className="mt-4 w-full resize-none rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm text-gray-800 outline-none transition focus:border-[#6E0F1D] focus:ring-2 focus:ring-[#6E0F1D]/15"
-            />
+              {pinLoading && (
+                <p className="mt-2 flex items-center gap-1.5 text-[11px] text-gray-500">
+                  <Loader2 size={12} className="animate-spin" /> Fetching city & state…
+                </p>
+              )}
 
-            {attempted && !isValid && (
-              <p className="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-red-500">
-                <span className="inline-block h-1.5 w-1.5 rounded-full bg-red-400" />
-                Please fill all highlighted fields correctly.
-              </p>
-            )}
-          </div>
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value.slice(0, 200))}
+                rows={2}
+                placeholder="Order note (optional) — e.g. call before delivery"
+                className="mt-4 w-full resize-none rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm text-gray-800 outline-none transition focus:border-[#6E0F1D] focus:ring-2 focus:ring-[#6E0F1D]/15"
+              />
 
-          <div className="border-t border-gray-100 bg-gray-50 px-5 py-3">
-            <button
-              type="button"
-              onClick={onSave}
-              className="flex w-full items-center justify-center gap-2 rounded-lg py-3 text-sm font-bold text-white shadow transition hover:opacity-90 active:scale-[0.99]"
-              style={{ background: MAROON }}
-            >
-              <CheckCircle2 size={15} /> Save & continue
-            </button>
-          </div>
+              {hasError && (
+                <p className="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-red-500">
+                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-red-400" />
+                  {errors.mobile && india
+                    ? "Please enter a valid 10-digit mobile number (starting with 6-9) and fill the highlighted fields."
+                    : "Please fill all highlighted fields correctly."}
+                </p>
+              )}
+            </div>
+
+            <div className="border-t border-gray-100 bg-gray-50 px-5 py-3">
+              <button
+                type="button"
+                onClick={onSave}
+                className="flex w-full items-center justify-center gap-2 rounded-lg py-3 text-sm font-bold text-white shadow transition hover:opacity-90 active:scale-[0.99]"
+                style={{ background: MAROON }}
+              >
+                <CheckCircle2 size={15} /> Save & continue
+              </button>
+            </div>
+          </motion.div>
         </motion.div>
-      </motion.div>
-    )}
-  </AnimatePresence>
-);
+      )}
+    </AnimatePresence>
+  );
+};
 
 /* ───────────────────── CHECKOUT STEPPER ───────────────────── */
 const Stepper = ({ step, onGo }) => (
@@ -656,7 +731,7 @@ const state2Summary = (state, confirmed, form) => {
     return (
       <>
         <span className="block truncate font-medium text-gray-700">{form.name} · {form.area}, {form.city}</span>
-        <span className="block">Delivery: {deliveryShort()}</span>
+        <span className="block">Delivery: {getDelivery(form).short}</span>
       </>
     );
   }
@@ -685,7 +760,8 @@ const CartDrawer = ({ suggestions = [] }) => {
     return !!s && Object.values(validate({ ...EMPTY_FORM, ...(s.form || {}) })).every((e) => !e);
   });
   const [addressOpen, setAddressOpen] = useState(false);
-  const [attempted, setAttempted] = useState(false);
+  // Red error sirf Save dabane ke baad dikhta hai (field-wise). Type karte hi us field ka red hat jata hai.
+  const [flagged, setFlagged] = useState({});
   const [pinLoading, setPinLoading] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [step, setStep] = useState(1);
@@ -700,7 +776,7 @@ const CartDrawer = ({ suggestions = [] }) => {
       setForm(EMPTY_FORM);
       setConfirmed(false);
     }
-    setAttempted(false);
+    setFlagged({});
     setAddressOpen(true);
   };
 
@@ -711,6 +787,7 @@ const CartDrawer = ({ suggestions = [] }) => {
       backup.current = null;
     }
     pendingAction.current = null;
+    setFlagged({});
     setAddressOpen(false);
   };
 
@@ -756,6 +833,8 @@ const CartDrawer = ({ suggestions = [] }) => {
             ? { ...p, city: po.District || p.city, state: po.State || p.state, area: p.area || po.Name || "" }
             : p
         );
+        // auto-fill hone par un fields ka red bhi hata do
+        setFlagged((p) => ({ ...p, city: false, state: false, area: false }));
       }
     } catch {
       /* offline / API down — user can type manually */
@@ -766,19 +845,34 @@ const CartDrawer = ({ suggestions = [] }) => {
 
   const updateField = (field) => (e) => {
     let v = e.target.value;
-    if (field === "mobile") v = v.replace(/\D/g, "").slice(0, 10);
-    if (field === "pincode") v = v.replace(/\D/g, "").slice(0, 6);
+    const india = form.country === "India";
+    if (field === "mobile") v = v.replace(/\D/g, "").slice(0, india ? 10 : 15);
+    if (field === "pincode") {
+      v = india
+        ? v.replace(/\D/g, "").slice(0, 6)
+        : v.replace(/[^A-Za-z0-9 -]/g, "").toUpperCase().slice(0, 10);
+    }
     setForm((p) => ({ ...p, [field]: v }));
+    // user ne type karna shuru kiya -> us field ka red turant hat jaye
+    setFlagged((p) => (p[field] ? { ...p, [field]: false } : p));
     if (confirmed) setConfirmed(false);
-    if (field === "pincode" && v.length === 6) lookupPin(v);
+    if (field === "pincode" && india && v.length === 6) lookupPin(v);
+  };
+
+  const updateCountry = (e) => {
+    const country = e.target.value;
+    setForm((p) => ({ ...p, country }));
+    setFlagged((p) => ({ ...p, country: false, mobile: false, pincode: false }));
+    if (confirmed) setConfirmed(false);
   };
 
   const errors = validate(form);
   const isValid = Object.values(errors).every((e) => !e);
+  const est = getDelivery(form);
 
   const today = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
   const fullAddress = () =>
-    `${form.houseNo}, ${form.street}${form.landmark ? ", near " + form.landmark : ""}, ${form.area}, ${form.city}, ${form.state} - ${form.pincode}`;
+    `${form.houseNo}, ${form.street}${form.landmark ? ", near " + form.landmark : ""}, ${form.area}, ${form.city}, ${form.state} - ${form.pincode}${form.country !== "India" ? ", " + form.country : ""}`;
 
   /* ── WhatsApp message ── */
   const buildMessage = (orderId) => {
@@ -803,13 +897,14 @@ const CartDrawer = ({ suggestions = [] }) => {
         : "🎟️ Coupon: Not applied",
       appliedCoupon ? `🎉 Discount: − ${formatINR(discount)}` : null,
       "🚚 Delivery: FREE",
+      `📦 Estimated delivery: ${est.label} (${est.days})`,
       `✅ *Total Payable: ${formatINR(total)}*`,
       appliedCoupon ? `💚 _You saved ${formatINR(discount)} on this order!_` : null,
       `💳 Preferred payment: ${payment}`,
       line,
       "👤 *CUSTOMER DETAILS*",
       `Name: ${form.name}`,
-      `Mobile: +91 ${form.mobile}`,
+      `Mobile: ${form.country === "India" ? "+91 " : ""}${form.mobile}`,
       `Email: ${form.email}`,
       line,
       "📍 *DELIVERY ADDRESS*",
@@ -819,6 +914,7 @@ const CartDrawer = ({ suggestions = [] }) => {
       `Area: ${form.area}`,
       `City: ${form.city}`,
       `State: ${form.state}`,
+      `Country: ${form.country}`,
       `Pincode: ${form.pincode}`,
       note.trim() ? `📝 Note: ${note.trim()}` : null,
       line,
@@ -860,7 +956,7 @@ const CartDrawer = ({ suggestions = [] }) => {
     doc.setFontSize(10);
     doc.setTextColor(60);
     doc.text(`Name: ${form.name}`, mx, y); y += 5;
-    doc.text(`Mobile: +91 ${form.mobile}`, mx, y); y += 5;
+    doc.text(`Mobile: ${form.country === "India" ? "+91 " : ""}${form.mobile}`, mx, y); y += 5;
     doc.text(`Email: ${form.email}`, mx, y); y += 9;
 
     doc.setFontSize(11);
@@ -875,6 +971,8 @@ const CartDrawer = ({ suggestions = [] }) => {
     doc.text(addrLines, mx, y);
     y += addrLines.length * 5 + 2;
     doc.text(`Preferred payment: ${payment}`, mx, y);
+    y += 5;
+    doc.text(`Estimated delivery: ${est.label} (${est.days})`, mx, y);
     y += 5;
     if (note.trim()) {
       const noteLines = doc.splitTextToSize(`Note: ${note.trim()}`, 180);
@@ -960,14 +1058,17 @@ const CartDrawer = ({ suggestions = [] }) => {
     pendingAction.current = type;
     backup.current = { form, confirmed };
     setStep(2);
-    setAttempted(true);
+    setFlagged({});
     setAddressOpen(true);
     return true;
   };
 
   const handleSaveAddress = () => {
-    setAttempted(true);
-    if (!isValid) return;
+    if (!isValid) {
+      setFlagged(errors); // red sirf Save dabane ke baad
+      return;
+    }
+    setFlagged({});
     try {
       window.localStorage.setItem(STORE_KEY, JSON.stringify({ form, payment, note }));
     } catch {
@@ -1267,16 +1368,21 @@ const CartDrawer = ({ suggestions = [] }) => {
                             <p className="text-base font-bold text-gray-900">{form.name}</p>
                             <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: "#F9DFE2", color: MAROON }}>Selected</span>
                           </div>
-                          <p className="mt-0.5 text-xs text-gray-500">+91 {form.mobile} · {form.email}</p>
+                          <p className="mt-0.5 text-xs text-gray-500">{form.country === "India" ? "+91 " : ""}{form.mobile} · {form.email}</p>
                           <p className="mt-2 text-sm leading-6 text-gray-700">{line1}</p>
-                          <p className="text-sm font-semibold leading-6 text-gray-900">{form.city}, {form.state} - {form.pincode}</p>
+                          <p className="text-sm font-semibold leading-6 text-gray-900">
+                            {form.city}, {form.state} - {form.pincode}
+                            {form.country !== "India" && `, ${form.country}`}
+                          </p>
                         </div>
                       </div>
 
                       <div className="mt-3 flex items-center gap-2.5 rounded-lg bg-white px-3 py-2.5 text-sm">
                         <Truck size={18} style={{ color: BLUE }} className="shrink-0" />
-                        <span className="text-gray-600">
-                          Estimated Delivery <strong className="block text-gray-900 sm:ml-1 sm:inline">{deliveryEstimate()}</strong>
+                        <span className="min-w-0 text-gray-600">
+                          <span className="block text-[11px] font-bold uppercase tracking-wide" style={{ color: BLUE }}>{est.zone}</span>
+                          Estimated Delivery <strong className="text-gray-900">{est.label}</strong>
+                          <span className="text-gray-500"> ({est.days})</span>
                         </span>
                       </div>
                       {note.trim() && <p className="mt-2 text-xs text-gray-500">Note: {note.trim()}</p>}
@@ -1309,6 +1415,11 @@ const CartDrawer = ({ suggestions = [] }) => {
                       </span>
                       <p className="text-lg font-bold text-gray-900">Add your delivery address</p>
                       <p className="mt-1 text-sm text-gray-500">Add an address to continue with your order</p>
+                      <ul className="mt-3 space-y-1 text-left text-[12px] text-gray-600">
+                        <li>📍 Mumbai — <strong>1 day</strong></li>
+                        <li>🇮🇳 Other states in India — <strong>2–3 days</strong></li>
+                        <li>🌍 International — <strong>5–6 days</strong></li>
+                      </ul>
                       <button
                         type="button"
                         onClick={() => openAddressModal("edit")}
@@ -1468,14 +1579,13 @@ const CartDrawer = ({ suggestions = [] }) => {
         open={addressOpen && isCartOpen}
         onClose={closeAddressModal}
         form={form}
-        errors={errors}
-        attempted={attempted}
+        errors={flagged}
         updateField={updateField}
+        updateCountry={updateCountry}
         onSave={handleSaveAddress}
         pinLoading={pinLoading}
         note={note}
         setNote={setNote}
-        isValid={isValid}
       />
 
       {/* ADDED-TO-CART TOAST (sirf jab cart band ho)
