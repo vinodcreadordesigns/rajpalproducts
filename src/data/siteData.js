@@ -905,14 +905,14 @@ export const productCatalog = {
 
   "incense-sticks": {
     sections: [
-      {
-        title: "Sacred Incense-sticks",
-        products: [
-          makeProduct("Sacred Chandan", "50g", "₹1800", "", imgSacredChandan),
-          makeProduct("Sacred Oudh",    "50g", "₹1200", "", imgSacredOudh),
-          makeProduct("Sacred Rose",    "50g", "₹900",  "", imgSacredRose),
-        ],
-      },
+   {
+  title: "Sacred Incense-sticks",
+  products: [
+    makeProduct("Sacred Chandan", "50g", "Out of Stock", "", imgSacredChandan),
+    makeProduct("Sacred Oudh",    "50g", "Out of Stock", "", imgSacredOudh),
+    makeProduct("Sacred Rose",    "50g", "Out of Stock", "", imgSacredRose),
+  ],
+},
       {
         title: "Exotic Incense-sticks",
         products: [
