@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import { ShoppingBag, Check } from "lucide-react";
 import { useCart } from "../../hooks/useCart";
 
@@ -24,9 +24,21 @@ const WhatsAppIcon = ({ size = 16 }) => (
 const parsePrice = (str) =>
   str ? parseFloat(String(str).replace(/[^\d.]/g, "")) : NaN;
 
-const ProductCard = ({ product }) => {
+// A product is out of stock when its price text says so
+const checkOutOfStock = (price) => /out of stock/i.test(String(price || ""));
+
+const ProductCardInner = ({ product }) => {
   const { addToCart } = useCart();
   const [added, setAdded] = useState(false);
+  const [showNotice, setShowNotice] = useState(false);
+  const noticeTimer = useRef(null);
+
+  // Clear the notification timer if the card unmounts
+  useEffect(() => {
+    return () => {
+      if (noticeTimer.current) window.clearTimeout(noticeTimer.current);
+    };
+  }, []);
 
   const variants = useMemo(() => {
     if (Array.isArray(product.variants) && product.variants.length > 0) {
@@ -39,6 +51,8 @@ const ProductCard = ({ product }) => {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const selectedVariant = variants[selectedIndex];
 
+  const isOutOfStock = checkOutOfStock(selectedVariant.price);
+
   const discountPct = useMemo(() => {
     const price = parsePrice(selectedVariant.price);
     const mrp = parsePrice(selectedVariant.mrp);
@@ -50,7 +64,20 @@ const ProductCard = ({ product }) => {
     selectedVariant.weight ? ` (${selectedVariant.weight})` : ""
   }`;
 
+  // Shows the "Not available now" notification for 2 seconds
+  const showNotAvailable = () => {
+    setShowNotice(true);
+    if (noticeTimer.current) window.clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(() => setShowNotice(false), 2000);
+  };
+
   const handleAddToCart = () => {
+    // Out of stock: don't add to cart, just notify
+    if (isOutOfStock) {
+      showNotAvailable();
+      return;
+    }
+
     addToCart({
       ...product,
       weight: selectedVariant.weight,
@@ -64,6 +91,14 @@ const ProductCard = ({ product }) => {
     window.setTimeout(() => setAdded(false), 1400);
   };
 
+  const handleWhatsAppClick = (e) => {
+    // Out of stock: block the WhatsApp order too
+    if (isOutOfStock) {
+      e.preventDefault();
+      showNotAvailable();
+    }
+  };
+
   return (
     <article
       className="
@@ -75,20 +110,34 @@ const ProductCard = ({ product }) => {
         hover:shadow-[0_22px_45px_-18px_rgba(122,16,32,0.35)]
       "
     >
+      {/* ── NOT AVAILABLE NOTIFICATION ── */}
+      {showNotice && (
+        <div
+          role="alert"
+          className="absolute inset-x-2 top-2 z-20 rounded-none bg-[#1a1a1a] px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.06em] text-white shadow-lg"
+        >
+          Not available now
+        </div>
+      )}
+
       {/* ── IMAGE ── */}
       <div className="relative aspect-square w-full overflow-hidden bg-[#f6efe4]">
         <img
           src={product.image}
           alt={product.name}
           loading="lazy"
-          className="absolute inset-0 h-full w-full object-cover opacity-100 transition-all duration-700 ease-out group-hover:scale-[1.07] group-hover:opacity-0"
+          className={`absolute inset-0 h-full w-full object-cover opacity-100 transition-all duration-700 ease-out group-hover:scale-[1.07] group-hover:opacity-0 ${
+            isOutOfStock ? "grayscale-[40%]" : ""
+          }`}
         />
         <img
           src={product.imageHover || product.image}
           alt=""
           aria-hidden="true"
           loading="lazy"
-          className="absolute inset-0 h-full w-full scale-[1.07] object-cover opacity-0 transition-all duration-700 ease-out group-hover:opacity-100"
+          className={`absolute inset-0 h-full w-full scale-[1.07] object-cover opacity-0 transition-all duration-700 ease-out group-hover:opacity-100 ${
+            isOutOfStock ? "grayscale-[40%]" : ""
+          }`}
         />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/25 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
       </div>
@@ -129,7 +178,13 @@ const ProductCard = ({ product }) => {
         {/* ── PRICE BLOCK ── */}
         <div className="flex flex-col gap-0.5">
           <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-            <span className="text-base font-bold leading-none tracking-tight text-[#7a1020]">
+            <span
+              className={`font-bold leading-none tracking-tight ${
+                isOutOfStock
+                  ? "text-sm text-stone-400"
+                  : "text-base text-[#7a1020]"
+              }`}
+            >
               {selectedVariant.price}
             </span>
             {selectedVariant.mrp && (
@@ -163,20 +218,36 @@ const ProductCard = ({ product }) => {
           <button
             type="button"
             onClick={handleAddToCart}
-            aria-label={added ? "Added to cart" : "Add to cart"}
+            aria-label={
+              isOutOfStock
+                ? "Out of stock"
+                : added
+                ? "Added to cart"
+                : "Add to cart"
+            }
+            aria-disabled={isOutOfStock}
             className={`
               grid h-10 min-w-0 flex-1 touch-manipulation place-items-center overflow-hidden
               rounded-none px-2 text-white shadow-sm sm:h-11
               transition-all duration-300 active:scale-95
-              [@media(hover:hover)]:hover:shadow-[0_10px_22px_-6px_rgba(122,16,32,0.55)]
               focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7a1020]
-              ${added ? "bg-[#1a1a1a]" : "bg-gradient-to-br from-[#c49b63] to-[#7a1020]"}
+              ${
+                isOutOfStock
+                  ? "bg-stone-400"
+                  : `[@media(hover:hover)]:hover:shadow-[0_10px_22px_-6px_rgba(122,16,32,0.55)] ${
+                      added
+                        ? "bg-[#1a1a1a]"
+                        : "bg-gradient-to-br from-[#c49b63] to-[#7a1020]"
+                    }`
+              }
             `}
           >
             {/* Both states share one grid cell, so width always fits the content */}
             <span
               className={`col-start-1 row-start-1 flex items-center justify-center gap-1.5 transition-all duration-300 ${
-                added ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
+                added && !isOutOfStock
+                  ? "translate-y-0 opacity-100"
+                  : "translate-y-6 opacity-0"
               }`}
             >
               <Check size={15} strokeWidth={2.5} className="shrink-0" />
@@ -187,13 +258,21 @@ const ProductCard = ({ product }) => {
 
             <span
               className={`col-start-1 row-start-1 flex items-center justify-center gap-1.5 transition-all duration-300 ${
-                added ? "-translate-y-6 opacity-0" : "translate-y-0 opacity-100"
+                added && !isOutOfStock
+                  ? "-translate-y-6 opacity-0"
+                  : "translate-y-0 opacity-100"
               }`}
             >
               <ShoppingBag size={15} strokeWidth={2.2} className="shrink-0" />
               <span className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.06em]">
-                <span className="sm:hidden">Add</span>
-                <span className="hidden sm:inline">Add to Cart</span>
+                {isOutOfStock ? (
+                  "Out of Stock"
+                ) : (
+                  <>
+                    <span className="sm:hidden">Add</span>
+                    <span className="hidden sm:inline">Add to Cart</span>
+                  </>
+                )}
               </span>
             </span>
           </button>
@@ -201,18 +280,21 @@ const ProductCard = ({ product }) => {
           {/* WhatsApp */}
           <a
             href={`https://wa.me/919930670044?text=${encodeURIComponent(whatsappMessage)}`}
+            onClick={handleWhatsAppClick}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Order on WhatsApp"
             title="Order on WhatsApp"
-            className="
+            className={`
               flex h-10 w-10 shrink-0 touch-manipulation items-center justify-center rounded-none
-              border border-[#25D366]/30 bg-[#25D366]/10 text-[#128C3F]
-              transition-all duration-300 sm:h-11 sm:w-11
-              hover:bg-[#25D366] hover:text-white
-              active:scale-90 active:bg-[#25D366] active:text-white
+              border transition-all duration-300 sm:h-11 sm:w-11
               focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]
-            "
+              ${
+                isOutOfStock
+                  ? "border-stone-300 bg-stone-100 text-stone-400"
+                  : "border-[#25D366]/30 bg-[#25D366]/10 text-[#128C3F] hover:bg-[#25D366] hover:text-white active:scale-90 active:bg-[#25D366] active:text-white"
+              }
+            `}
           >
             <WhatsAppIcon size={18} />
           </a>
@@ -220,6 +302,14 @@ const ProductCard = ({ product }) => {
       </div>
     </article>
   );
+};
+
+// Safe wrapper: accepts `product` (or `item`) prop and never crashes if the
+// product is missing/undefined; it simply renders nothing for that slot.
+const ProductCard = ({ product, item }) => {
+  const data = product || item;
+  if (!data) return null;
+  return <ProductCardInner product={data} />;
 };
 
 export default ProductCard;

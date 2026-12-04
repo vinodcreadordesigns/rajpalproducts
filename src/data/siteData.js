@@ -912,7 +912,7 @@ export const productCatalog = {
     makeProduct("Sacred Oudh",    "50g", "Out of Stock", "", imgSacredOudh),
     makeProduct("Sacred Rose",    "50g", "Out of Stock", "", imgSacredRose),
   ],
-},
+}, 
       {
         title: "Exotic Incense-sticks",
         products: [
@@ -1033,7 +1033,7 @@ export const productCatalog = {
                     makeProduct("Premium spanish levender",     "50g", "₹135", "",imgSpanishLev,    imgSpanishLevHover),
                     makeProduct("Premium Mysore Chandan",     "50g", "₹135", "",imgmysorechandan,    imgmysorechandanHover),
                     makeProduct("Premium Pure guggal",     "50g", "₹135", "",imgpureGuggal,    imgpureGuggalHover),
-                    makeProduct("Premium Loban",     "50g", "₹135", "",imgpremiunloban,    imgpremiunlobanHover),
+                    makeProduct("Premium Loban",     "50g", "₹90", "",imgpremiunloban,    imgpremiunlobanHover),
         ],
       },
     ],
@@ -1164,17 +1164,17 @@ export const productCatalog = {
           makeProduct("Tejomoy",  "250g", "₹210", "",  imgTejomoy,  imgTejomoyHover),
         ],
       },
-      {
-        title: "Fruites Natural-Incense",
-        products: [
-          makeProduct("Grapes", "100g", "₹110", "", imgGrapes, imgGrapesHover),
-          makeProduct("Peach", "100g", "₹110", "", imgPeach, imgPeachHover),
-          makeProduct("Pineapple",   "100g", "₹110", "", imgPineapple2, imgPineapple2Hover),
-          makeProduct("Red Gauva",   "100g", "₹110", "", imgRedgauva, imgRedgauvaHover),
-          makeProduct("Strawberry",   "100g", "₹110", "", imgStrawberry, imgStrawberryHover),
-          makeProduct("Watermelon",  "100g", "₹110", "", imgWatermelon, imgWatermelonHover),
-        ],
-      },
+     {
+  title: "Fruites Natural-Incense",
+  products: [
+    makeProduct("Grapes", "100g", "₹110", "", imgGrapes, imgGrapesHover),
+    makeProduct("Peach", "100g", "₹110", "", imgPeach, imgPeachHover),
+    makeProduct("Pineapple",   "100g", "₹110", "", imgPineapple2, imgPineapple2Hover),
+    makeProduct("Red Gauva",   "100g", "Out of Stock", "", imgRedgauva, imgRedgauvaHover),  // 👈 out of stock
+    makeProduct("Strawberry",   "100g", "₹110", "", imgStrawberry, imgStrawberryHover),
+    makeProduct("Watermelon",  "100g", "₹110", "", imgWatermelon, imgWatermelonHover),
+  ],
+},
          {
         title: "Premium Masala Natural-Incense",
         products: [

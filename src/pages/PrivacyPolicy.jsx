@@ -12,7 +12,7 @@ const sections = [
   ]},
   { heading: "Sharing of Information", text: "We do not sell your personal information. It is shared only with delivery and payment partners as needed to complete your order, or when required by law." },
   { heading: "Data Security", text: "We take reasonable steps to protect your information. However, no online method is completely secure." },
-  { heading: "Your Rights", text: "You can ask us to update or delete your personal information at any time by contacting us at info@rajpalproducts.com." },
+  { heading: "Your Rights", text: "You can ask us to update or delete your personal information at any time by contacting us at info@rajpalproduct.in." },
   { heading: "Contact", text: "Rajpal Products, Shop No.2, Vastu Matunga Co-operative Housing Society, Laxmi Narayan Lane, Matunga C.Rly, Mumbai 400-019. WhatsApp: +91 99306 70044." },
 ];
 
