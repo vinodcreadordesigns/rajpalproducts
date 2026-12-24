@@ -16,10 +16,7 @@ const slides = [
   {
     desktopImage: hero1,
     mobileImage: hero1Mobile,
-    tag: "Pure Incense Sticks",
-    title1: "Divine",
-    title2: "Agarbatti",
-    desc: "Hand-rolled agarbatti crafted with natural ingredients to fill your home with calming, long-lasting fragrance and positive energy.",
+    hideContent: true, // is slide par text, button aur overlay nahi dikhega
   },
   {
     desktopImage: hero2,
@@ -62,6 +59,8 @@ const Hero = () => {
     }, 4000);
     return () => clearInterval(interval);
   }, []);
+
+  const slide = slides[currentSlide];
 
   return (
     <>
@@ -108,11 +107,7 @@ const Hero = () => {
             >
               {/* HERO IMAGE */}
               <img
-                src={
-                  isMobile
-                    ? slides[currentSlide].mobileImage
-                    : slides[currentSlide].desktopImage
-                }
+                src={isMobile ? slide.mobileImage : slide.desktopImage}
                 alt="Rajpal Products"
                 className="
                   h-full
@@ -123,157 +118,162 @@ const Hero = () => {
                 "
               />
 
-              {/* OVERLAY */}
-              <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/30 to-transparent" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+              {/* OVERLAY + CONTENT (hideContent wali slide par nahi dikhega) */}
+              {!slide.hideContent && (
+                <>
+                  {/* OVERLAY */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/30 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
 
-              {/* CONTENT */}
-              <div
-                className="
-                  absolute
-                  inset-0
-                  z-20
-                  flex
-                  items-center
-                  px-5
-                  sm:px-10
-                  lg:px-20
-                "
-              >
-                <motion.div
-                  initial={{ opacity: 0, y: 30 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3, duration: 0.6 }}
-                  className="
-                    w-full
-                    max-w-[320px]
-                    sm:max-w-lg
-                    md:max-w-xl
-                    text-white
-                  "
-                >
-                  {/* BRAND */}
-                  <p
+                  {/* CONTENT */}
+                  <div
                     className="
-                      mb-3
-                      text-[10px]
-                      uppercase
-                      tracking-[0.32em]
-                      text-[#f4d58d]
-                      sm:text-xs
+                      absolute
+                      inset-0
+                      z-20
+                      flex
+                      items-center
+                      px-5
+                      sm:px-10
+                      lg:px-20
                     "
-                    style={{ fontFamily: "'Cinzel', serif" }}
                   >
-                    Rajpal Products
-                  </p>
-
-                  {/* TAG */}
-                  <span
-                    className="
-                      inline-block
-                      rounded-full
-                      border
-                      border-white/30
-                      bg-[#7a1020]
-                      px-4
-                      py-1.5
-                      text-[10px]
-                      uppercase
-                      tracking-widest
-                      sm:py-2
-                      sm:text-xs
-                    "
-                    style={{ fontFamily: "'Cinzel', serif" }}
-                  >
-                    {slides[currentSlide].tag}
-                  </span>
-
-                  {/* TITLE */}
-                  <h1 className="mt-4 leading-none sm:mt-5">
-                    <span
+                    <motion.div
+                      initial={{ opacity: 0, y: 30 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.3, duration: 0.6 }}
                       className="
-                        block
-                        text-[25px]
-                        font-light
-                        tracking-wide
+                        w-full
+                        max-w-[320px]
+                        sm:max-w-lg
+                        md:max-w-xl
                         text-white
-                        sm:text-[28px]
-                        md:text-[34px]
-                        lg:text-[42px]
                       "
-                      style={{ fontFamily: "'Cormorant Garamond', serif" }}
                     >
-                      {slides[currentSlide].title1}
-                    </span>
+                      {/* BRAND */}
+                      <p
+                        className="
+                          mb-3
+                          text-[10px]
+                          uppercase
+                          tracking-[0.32em]
+                          text-[#f4d58d]
+                          sm:text-xs
+                        "
+                        style={{ fontFamily: "'Cinzel', serif" }}
+                      >
+                        Rajpal Products
+                      </p>
 
-                    <span
-                      className="
-                        mt-2
-                        block
-                        text-[34px]
-                        leading-none
-                        font-bold
-                        uppercase
-                        tracking-wide
-                        text-[#f4d58d]
-                        sm:text-[38px]
-                        md:text-[46px]
-                        lg:text-[54px]
-                      "
-                      style={{ fontFamily: "'Cinzel', serif" }}
-                    >
-                      {slides[currentSlide].title2}
-                    </span>
-                  </h1>
+                      {/* TAG */}
+                      <span
+                        className="
+                          inline-block
+                          rounded-full
+                          border
+                          border-white/30
+                          bg-[#7a1020]
+                          px-4
+                          py-1.5
+                          text-[10px]
+                          uppercase
+                          tracking-widest
+                          sm:py-2
+                          sm:text-xs
+                        "
+                        style={{ fontFamily: "'Cinzel', serif" }}
+                      >
+                        {slide.tag}
+                      </span>
 
-                  {/* DESCRIPTION */}
-                  <p
-                    className="
-                      mt-4
-                      max-w-[290px]
-                      text-[14px]
-                      leading-relaxed
-                      text-white/90
-                      sm:text-[15px]
-                      md:max-w-md
-                    "
-                    style={{ fontFamily: "'Cormorant Garamond', serif" }}
-                  >
-                    {slides[currentSlide].desc}
-                  </p>
+                      {/* TITLE */}
+                      <h1 className="mt-4 leading-none sm:mt-5">
+                        <span
+                          className="
+                            block
+                            text-[25px]
+                            font-light
+                            tracking-wide
+                            text-white
+                            sm:text-[28px]
+                            md:text-[34px]
+                            lg:text-[42px]
+                          "
+                          style={{ fontFamily: "'Cormorant Garamond', serif" }}
+                        >
+                          {slide.title1}
+                        </span>
 
-                  {/* BUTTON */}
-                  <div className="mt-6 sm:mt-7">
-                    <Link
-                      to="/categories"
-                      className="
-                        inline-flex
-                        items-center
-                        justify-center
-                        rounded-full
-                        bg-gradient-to-r
-                        from-[#7a1020]
-                        to-[#5c0c18]
-                        px-7
-                        py-3
-                        text-[11px]
-                        uppercase
-                        tracking-[0.24em]
-                        text-white
-                        transition-all
-                        duration-300
-                        hover:scale-105
-                        sm:px-9
-                        sm:py-3.5
-                        sm:text-[13px]
-                      "
-                      style={{ fontFamily: "'Cinzel', serif" }}
-                    >
-                      Shop Now
-                    </Link>
+                        <span
+                          className="
+                            mt-2
+                            block
+                            text-[34px]
+                            leading-none
+                            font-bold
+                            uppercase
+                            tracking-wide
+                            text-[#f4d58d]
+                            sm:text-[38px]
+                            md:text-[46px]
+                            lg:text-[54px]
+                          "
+                          style={{ fontFamily: "'Cinzel', serif" }}
+                        >
+                          {slide.title2}
+                        </span>
+                      </h1>
+
+                      {/* DESCRIPTION */}
+                      <p
+                        className="
+                          mt-4
+                          max-w-[290px]
+                          text-[14px]
+                          leading-relaxed
+                          text-white/90
+                          sm:text-[15px]
+                          md:max-w-md
+                        "
+                        style={{ fontFamily: "'Cormorant Garamond', serif" }}
+                      >
+                        {slide.desc}
+                      </p>
+
+                      {/* BUTTON */}
+                      <div className="mt-6 sm:mt-7">
+                        <Link
+                          to="/categories"
+                          className="
+                            inline-flex
+                            items-center
+                            justify-center
+                            rounded-full
+                            bg-gradient-to-r
+                            from-[#7a1020]
+                            to-[#5c0c18]
+                            px-7
+                            py-3
+                            text-[11px]
+                            uppercase
+                            tracking-[0.24em]
+                            text-white
+                            transition-all
+                            duration-300
+                            hover:scale-105
+                            sm:px-9
+                            sm:py-3.5
+                            sm:text-[13px]
+                          "
+                          style={{ fontFamily: "'Cinzel', serif" }}
+                        >
+                          Shop Now
+                        </Link>
+                      </div>
+                    </motion.div>
                   </div>
-                </motion.div>
-              </div>
+                </>
+              )}
             </motion.div>
           </AnimatePresence>
 
