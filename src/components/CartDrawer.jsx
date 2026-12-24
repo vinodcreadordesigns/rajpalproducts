@@ -69,6 +69,8 @@ const EMPTY_FORM = {
   area: "", city: "", state: "", pincode: "",
 };
 
+const couponLabel = (c) => (c.percent ? `${c.percent}% OFF` : "Buy 2 Get 1 Free");
+
 const formatINR = (value) =>
   `₹${Number(value).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
@@ -295,7 +297,7 @@ const SavingsProgress = ({ subtotal, appliedCoupon }) => {
 };
 
 /* ───────────────────── COUPON (compact) ───────────────────── */
-const CouponPanel = ({ subtotal, appliedCoupon, applyCoupon, removeCoupon, discount }) => {
+const CouponPanel = ({ subtotal, appliedCoupon, applyCoupon, removeCoupon, discount, eligibleCount }) => {
   const [code, setCode] = useState("");
   const [msg, setMsg] = useState(null);
 
@@ -368,10 +370,10 @@ const CouponPanel = ({ subtotal, appliedCoupon, applyCoupon, removeCoupon, disco
         )}
       </AnimatePresence>
 
-      <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
         {COUPON_LIST.map((c) => {
           const tier = TIERS.find((t) => t.code === c.code) || TIERS[0];
-          const locked = subtotal < c.minAmount;
+          const locked = c.buy2get1 ? eligibleCount < 3 : subtotal < c.minAmount;
           const active = appliedCoupon?.code === c.code;
           return (
             <button
@@ -389,12 +391,23 @@ const CouponPanel = ({ subtotal, appliedCoupon, applyCoupon, removeCoupon, disco
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[11px] font-extrabold text-white"
                 style={{ background: locked ? "#9CA3AF" : tier.color }}
               >
-                {c.percent}%
+                {c.buy2get1 ? "2+1" : `${c.percent}%`}
               </span>
               <span className="min-w-0">
                 <span className="block truncate text-[11px] font-extrabold tracking-wide text-gray-800">{c.code}</span>
                 <span className="flex items-center gap-1 truncate text-[10px] font-semibold" style={{ color: locked ? "#9CA3AF" : tier.color }}>
-                  {active ? <><CheckCircle2 size={10} /> Applied</> : locked ? <><Lock size={10} /> Add {formatINR(Math.ceil(c.minAmount - subtotal))}</> : "Tap to apply"}
+                  {active ? (
+                    <><CheckCircle2 size={10} /> Applied</>
+                  ) : locked ? (
+                    <>
+                      <Lock size={10} />{" "}
+                      {c.buy2get1
+                        ? `Add ${3 - eligibleCount} more`
+                        : `Add ${formatINR(Math.ceil(c.minAmount - subtotal))}`}
+                    </>
+                  ) : (
+                    "Tap to apply"
+                  )}
                 </span>
               </span>
             </button>
@@ -743,11 +756,11 @@ const CartDrawer = ({ suggestions = [] }) => {
   const {
     items, isCartOpen, setIsCartOpen, updateQty, removeFromCart, clearCart,
     addToCart, subtotal, discount, total, appliedCoupon, applyCoupon, removeCoupon,
-    lastAdded,
+    lastAdded, eligibleCount,
   } = useCart();
 
   const totalItems = items.reduce((acc, item) => acc + item.qty, 0);
-  const cartKeys = new Set(items.map((i) => String(i.key)));
+  const cartKeys = new Set(items.map((i) => String(i.id)));
 
   const [form, setForm] = useState(() => ({ ...EMPTY_FORM, ...(loadSaved()?.form || {}) }));
   const [payment, setPayment] = useState(() => {
@@ -893,7 +906,7 @@ const CartDrawer = ({ suggestions = [] }) => {
       "💰 *PRICE DETAILS*",
       `Subtotal (${totalItems} ${totalItems === 1 ? "item" : "items"}): ${formatINR(subtotal)}`,
       appliedCoupon
-        ? `🎟️ Coupon: *${appliedCoupon.code}* (${appliedCoupon.percent}% OFF)`
+        ? `🎟️ Coupon: *${appliedCoupon.code}* (${couponLabel(appliedCoupon)})`
         : "🎟️ Coupon: Not applied",
       appliedCoupon ? `🎉 Discount: − ${formatINR(discount)}` : null,
       "🚚 Delivery: FREE",
@@ -1003,7 +1016,7 @@ const CartDrawer = ({ suggestions = [] }) => {
 
     if (appliedCoupon) {
       doc.setTextColor(56, 142, 60);
-      doc.text(`Discount (${appliedCoupon.code} - ${appliedCoupon.percent}% OFF)`, mx, fy);
+      doc.text(`Discount (${appliedCoupon.code} - ${couponLabel(appliedCoupon)})`, mx, fy);
       doc.text(`- ${pdfINR(discount)}`, 196, fy, { align: "right" });
       fy += 6;
     }
@@ -1317,6 +1330,7 @@ const CartDrawer = ({ suggestions = [] }) => {
                         applyCoupon={applyCoupon}
                         removeCoupon={removeCoupon}
                         discount={discount}
+                        eligibleCount={eligibleCount}
                       />
                     </div>
 

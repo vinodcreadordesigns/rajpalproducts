@@ -33,24 +33,46 @@ export const COUPONS = {
     minAmount: 2500,
     title: "30% OFF on ₹2,500+",
   },
+  BUY2GET1: {
+    code: "BUY2GET1",
+    buy2get1: true,
+    title: "Buy 2 Get 1 Free",
+  },
 };
 
 export const COUPON_LIST = Object.values(COUPONS);
+
+/* ── BUY2GET1 sirf in products par ── */
+const NB_NAMES = [
+  "Harmony (3-in-1)", "Mogra (Bliss)", "Rose (Elegance)", "Lavender (Calm)",
+  "Chandan (Divine)", "Kasturi (Mystique)", "Champa (Golden)", "Loban (Royale)",
+  "Guggal (Sacred)", "Mist kewda", "Lotus (Bloom)", "Kapoor (Pure)",
+].map((n) => n.toLowerCase());
+
+const DM_NAMES = [
+  "Devedutt", "Dhyanarath", "Mahatejas", "Shivansh",
+  "Shrivardhan", "Sudharshan", "Tapodhan", "Tejomoy",
+].map((n) => n.toLowerCase());
+
+const isEligible = (item) => {
+  const name = String(item.name).trim().toLowerCase();
+  const weight = String(item.weight).replace(/\s/g, "").toLowerCase();
+  return (
+    (NB_NAMES.includes(name) && ["100g", "200g"].includes(weight)) ||
+    (DM_NAMES.includes(name) && weight === "250g")
+  );
+};
 
 /** "₹1,299", "Rs. 499.50", "₹99" -> 1299, 499.5, 99 */
 const parsePrice = (price) => {
   if (typeof price === "number") return price;
   if (!price) return 0;
-  const cleaned = String(price).replace(/[^0-9.]/g, "");
-  const value = parseFloat(cleaned);
-  return Number.isNaN(value) ? 0 : value;
+  const match = String(price).replace(/,/g, "").match(/\d+(\.\d+)?/);
+  return match ? parseFloat(match[0]) : 0;
 };
 
-/** Unique key per cart line (id preferred, else name+weight+price) */
-const getKey = (product) => {
-  if (product.id) return String(product.id);
-  return `${product.name}-${product.weight}-${product.price}`;
-};
+/** Har product + weight ki alag cart line */
+const getKey = (product) => `${product.id || product.name}|${product.weight}`;
 
 export const CartProvider = ({ children }) => {
   const [items, setItems] = useState([]);
@@ -120,17 +142,31 @@ export const CartProvider = ({ children }) => {
     0
   );
 
-  // Cart chhota ho gaya aur coupon ki minimum shart tut gayi -> coupon hata do
+  // Eligible products ki har quantity ka price, mehenge se saste order me
+  const eligiblePrices = items
+    .filter(isEligible)
+    .flatMap((item) => Array(item.qty).fill(item.priceValue))
+    .sort((a, b) => b - a);
+  const eligibleCount = eligiblePrices.length;
+
+  // Coupon ki shart tut gayi -> coupon hata do
   useEffect(() => {
-    if (couponCode && (!COUPONS[couponCode] || subtotal < COUPONS[couponCode].minAmount)) {
+    if (!couponCode) return;
+    const c = COUPONS[couponCode];
+    if (!c || subtotal < (c.minAmount || 0) || (c.buy2get1 && eligibleCount < 3)) {
       setCouponCode(null);
     }
-  }, [subtotal, couponCode]);
+  }, [subtotal, eligibleCount, couponCode]);
 
   const appliedCoupon = couponCode ? COUPONS[couponCode] || null : null;
-  const discount = appliedCoupon
-    ? Math.round((subtotal * appliedCoupon.percent) / 100)
-    : 0;
+
+  let discount = 0;
+  if (appliedCoupon?.buy2get1) {
+    // Har 3 me se sabse sasta free
+    discount = eligiblePrices.reduce((sum, p, i) => (i % 3 === 2 ? sum + p : sum), 0);
+  } else if (appliedCoupon) {
+    discount = Math.round((subtotal * appliedCoupon.percent) / 100);
+  }
   const total = Math.max(subtotal - discount, 0);
 
   /** Returns { ok: boolean, message: string } */
@@ -140,6 +176,17 @@ export const CartProvider = ({ children }) => {
 
     const coupon = COUPONS[code];
     if (!coupon) return { ok: false, message: "This coupon code is not valid." };
+
+    if (coupon.buy2get1) {
+      if (eligibleCount < 3) {
+        return {
+          ok: false,
+          message: `Add ${3 - eligibleCount} more eligible incense pack(s) to use ${code}.`,
+        };
+      }
+      setCouponCode(code);
+      return { ok: true, message: `${code} applied!` };
+    }
 
     if (subtotal < coupon.minAmount) {
       const need = Math.ceil(coupon.minAmount - subtotal);
@@ -165,6 +212,7 @@ export const CartProvider = ({ children }) => {
       subtotal,
       discount,
       total,
+      eligibleCount,
       appliedCoupon,
       applyCoupon,
       removeCoupon,
