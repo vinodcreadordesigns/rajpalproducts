@@ -1374,15 +1374,15 @@ export const productCatalog = {
 
   "air-fresheners": {
     sections: [
-      {
+         {
         title: "Fresh Aroma Car Pod",
         products: [
-          makeProduct("Rajpal fresh  - Salace", "", "₹299", "", imgCategoryAroma,  imgCategoryAromaHover),
-          makeProduct("Rajpal fresh  - Elan", "", "₹299", "", imgCategoryAroma,  imgCategoryAromaHover),
-          makeProduct("Rajpal fresh  - Hush", "", "₹299", "", imgCategoryAroma,  imgCategoryAromaHover),
-          makeProduct("Rajpal fresh  - Noir", "", "₹299", "", imgCategoryAroma,  imgCategoryAromaHover),
-          makeProduct("Rajpal fresh  - Pulse", "", "₹299", "", imgCategoryAroma,  imgCategoryAromaHover),
-          makeProduct("Rajpal fresh  - Drift", "", "₹299", "", imgCategoryAroma,  imgCategoryAromaHover),
+          makeProduct("Rajpal fresh  - Salace", "", "Out of Stock", "", imgCategoryAroma, imgCategoryAromaHover),
+          makeProduct("Rajpal fresh  - Elan",   "", "Out of Stock", "", imgCategoryAroma, imgCategoryAromaHover),
+          makeProduct("Rajpal fresh  - Hush",   "", "Out of Stock", "", imgCategoryAroma, imgCategoryAromaHover),
+          makeProduct("Rajpal fresh  - Noir",   "", "Out of Stock", "", imgCategoryAroma, imgCategoryAromaHover),
+          makeProduct("Rajpal fresh  - Pulse",  "", "Out of Stock", "", imgCategoryAroma, imgCategoryAromaHover),
+          makeProduct("Rajpal fresh  - Drift",  "", "Out of Stock", "", imgCategoryAroma, imgCategoryAromaHover),
         ],
       },
       {
